@@ -1,21 +1,26 @@
-# Utilities
 
+
+streamlit
+# Utilitites 
 numpy
 pandas
 
-# Face recognition
+# FACE RECOGNITION
 scikit-learn
 dlib-bin
-# dlib-20.0.99-cp314-cp314-win_amd64.whl
-
 git+https://github.com/ageitgey/face_recognition_models
 setuptools<70.0.0
 
 
-supabase # use to connect to supabase database
-bcrypt    # use to hasing password
+supabase    # use to connect to supabase database
+bcrypt           # use to hasing password
 
-segno    # use to generate QR code
-pillow   # image processing library
 
-streamlit
+
+segno              # use to generate QR code
+pillow                # image processing library
+
+
+
+librosa
+resemblyzer

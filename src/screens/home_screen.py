@@ -1,9 +1,12 @@
+
+
+
 import streamlit as st
 from src.components.header import header_home
 from src.components.footer import footer_home
-from src.ui.base_layout import style_base_layout, style_background_home, style_background_dashboard
+from src.ui.base_layout import style_base_layout, style_background_home
 def home_screen():
-    
+
 
     header_home()
     style_background_home()
@@ -14,17 +17,16 @@ def home_screen():
 
     with col1:
         st.header("I'm Student")
-        st.image("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ4Q2_2dJLu_4MPaBiYHCq-VY0acMSLAgGphN2JCyFZXA&s=10",width=120)
-        if st.button("Student Portal", type="primary", icon=":material/arrow_outward:", icon_position="right"):
-            st.session_state['login_type'] = 'student'
+        st.image("https://i.ibb.co/844D9Lrt/mascot-student.png", width=120)
+        if st.button('Student Portal', type='primary', icon=':material/arrow_outward:', icon_position='right'):
+            st.session_state['login_type']='student'
             st.rerun()
-
 
     with col2:
         st.header("I'm Teacher")
-        st.image("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQx7AXmpaH8GoTAN7Yl8ZHs7xmHk5pD_PxnB-Dw3dgulw&s=10", width=145)
-        if st.button("Teacher Portal", type="primary", icon=":material/arrow_outward:", icon_position="right"):
-            st.session_state['login_type'] = 'teacher'
-            st.rerun()      
+        st.image("https://i.ibb.co/CsmQQV6X/mascot-prof.png", width=145)
+        if st.button('Teacher Portal', type='primary', icon=':material/arrow_outward:', icon_position='right'):
+            st.session_state['login_type']='teacher'
+            st.rerun()
 
     footer_home()
