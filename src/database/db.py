@@ -1,4 +1,6 @@
-from src.database.config import supabase
+
+from src.database.config import supabase, supabase_admin
+from datetime import datetime, timezone
 import bcrypt
 
 
@@ -91,10 +93,83 @@ def get_student_attendance(student_id):
     return response.data
 
 
-def create_attendance(logs):
-    response = supabase.table('attendance_logs').insert(logs).execute()
+
+def create_attendance(logs, teacher_id):
+
+    if not logs:
+        raise ValueError("No attendance records to save!")
+
+    if isinstance(logs, dict):
+        logs = [logs]
+
+    if not isinstance(logs, list):
+        raise ValueError("Attendance logs must be a list.")
+
+    clean_logs = []
+
+    for log in logs:
+
+        student_id = log.get("student_id")
+        subject_id = log.get("subject_id")
+
+        if student_id is None or subject_id is None:
+            raise ValueError(
+                "student_id and subject_id are required."
+            )
+
+        if "is_present" not in log:
+            raise ValueError("Missing is_present field.")
+
+        # Verify teacher owns this subject
+        subject = (
+            supabase_admin
+            .table("subjects")
+            .select("subject_id")
+            .eq("subject_id", subject_id)
+            .eq("teacher_id", teacher_id)
+            .execute()
+        )
+
+        if not subject.data:
+            raise PermissionError(
+                f"You are not authorized for subject {subject_id}"
+            )
+
+        # Prepare only valid database columns
+        attendance_record = {
+            "student_id": student_id,
+            "subject_id": subject_id,
+            "is_present": bool(log["is_present"]),
+            "timestamp": log.get("timestamp") or
+                datetime.now(timezone.utc).isoformat()
+        }
+
+        clean_logs.append(attendance_record)
+
+    # Insert attendance
+    response = (
+        supabase_admin
+        .table("attendance_logs")
+        .insert(clean_logs)
+        .execute()
+    )
+
+    print("Attendance saved:", response.data)
+
     return response.data
 
+
+
+
 def get_attendance_for_teacher(teacher_id):
-    response = supabase.table('attendance_logs').select("*, subjects!inner(*)").eq('subjects.teacher_id', teacher_id).execute()
+
+    response = (
+        supabase_admin
+        .table("attendance_logs")
+        .select("*, subjects!inner(*)")
+        .eq("subjects.teacher_id", teacher_id)
+        .order("timestamp", desc=True)
+        .execute()
+    )
+
     return response.data

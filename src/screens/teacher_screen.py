@@ -228,55 +228,84 @@ def teacher_tab_manage_subjects():
         st.info("NO SUBJECTS FOUND. CREATE ONE ABOVE")
 
 
+
 def teacher_tab_attendance_records():
-    st.header('Attendance Records')
 
-    teacher_id = st.session_state.teacher_data['teacher_id']
+    st.header("Attendance Records")
 
-    records = get_attendance_for_teacher(teacher_id)
+    teacher_id = st.session_state.teacher_data["teacher_id"]
 
-    if not records:
-        return
-    
-    data = []
+    try:
+        records = get_attendance_for_teacher(teacher_id)
 
-    for r in records:
-        ts = r.get('timestamp')
+        if not records:
+            st.info("No attendance records found yet.")
+            return
 
-        data.append({
-            "ts_group": ts.split(".")[0] if ts else None,
-            "Time": datetime.fromisoformat(ts).strftime("%Y-%m-%d %I:%M %p") if ts else "N'A",
-            "Subject": r['subjects']['name'],
-            "Subject Code":r['subjects']['subject_code'],
-            "is_present": bool(r.get('is_present', False))
-        })
+        data = []
 
+        for r in records:
 
-    df = pd.DataFrame(data)
+            ts = r.get("timestamp")
 
+            if ts:
+                attendance_time = datetime.fromisoformat(
+                    ts.replace("Z", "+00:00")
+                )
+                formatted_time = attendance_time.strftime(
+                    "%Y-%m-%d %I:%M %p"
+                )
+            else:
+                formatted_time = "N/A"
 
+            subject = r.get("subjects") or {}
 
-    summary = (
-        df.groupby(['ts_group', 'Time', 'Subject', 'Subject Code'])
-        .agg(
-            Present_Count = ('is_present', 'sum'),
-            Total_Count =('is_present', 'count')
-        ).reset_index()
+            data.append({
+                "Timestamp": ts,
+                "Time": formatted_time,
+                "Subject": subject.get("name", "Unknown"),
+                "Subject Code": subject.get("subject_code", "N/A"),
+                "is_present": bool(r.get("is_present", False))
+            })
 
-    )
+        df = pd.DataFrame(data)
 
-    summary['Attendance Stats'] = (
-        "✅ " + summary['Present_Count'].astype(str) + " /"
-        + summary['Total_Count'].astype(str) + ' Students'
-    )
+        summary = (
+            df.groupby(
+                ["Timestamp", "Time", "Subject", "Subject Code"],
+                dropna=False
+            )
+            .agg(
+                Present_Count=("is_present", "sum"),
+                Total_Count=("is_present", "count")
+            )
+            .reset_index()
+        )
 
-    display_df = ( summary.sort_values(by='ts_group' ,ascending=False)
-                  [['Time', 'Subject', 'Subject Code', 'Attendance Stats']]
-                  )
-    
-    st.dataframe(display_df, width='stretch', hide_index=True)
+        summary["Attendance Stats"] = (
+            "✅ " + summary["Present_Count"].astype(str)
+            + " / "
+            + summary["Total_Count"].astype(str)
+            + " Students"
+        )
 
+        display_df = summary[
+            ["Time", "Subject", "Subject Code", "Attendance Stats"]
+        ]
 
+        st.dataframe(
+            display_df,
+            width="stretch",
+            hide_index=True
+        )
+
+        st.success(
+            f"Total attendance sessions: {len(summary)}"
+        )
+
+    except Exception as e:
+        st.error(f"Unable to load attendance records: {str(e)}")
+        st.exception(e)
 
 
 
@@ -343,11 +372,7 @@ def register_teacher(teacher_username, teacher_name, teacher_pass, teacher_pass_
     if teacher_pass != teacher_pass_confirm:
         return False, "Password doesn't match"
     
-    # try:
-    #     create_teacher(teacher_username, teacher_pass, teacher_name)
-    #     return True, "Sucessfully Created! Login Now"
-    # except Exception as e:
-    #     return False, "Unexpected Error!"
+   
 
     if create_teacher(teacher_username, teacher_pass, teacher_name):
         return True, "Sucessfully Created! Login Now"
